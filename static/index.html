@@ -1,0 +1,459 @@
+<!-- File: static/index.html -->
+<!-- Tujuan: Antarmuka web 2 tab: -->
+<!-- Tab 1 -> Pengurutan Data Akun Asli (pilih ukuran input & Iteratif/Rekursif, tabel scrollable) -->
+<!-- Tab 2 -> Benchmark & Grafik Running Time (10 ukuran input & skenario Asli/Terbaik/Terburuk) -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisis Merge Sort — Graf Sosial Facebook (SNAP)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f4f6f9; color: #1f2937; }
+    .wadah { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subjudul { margin: 0 0 18px; color: #4b5563; font-size: 14px; }
+
+    /* Navigasi Tab */
+    .baris-tab { display: flex; gap: 10px; margin-bottom: 18px; }
+    .tombol-tab {
+      background: #e5e7eb;
+      color: #374151;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tombol-tab.aktif { background: #2563eb; color: #ffffff; }
+    .isi-tab { display: none; }
+    .isi-tab.aktif { display: block; }
+
+    .kartu {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .kartu h2 { margin: 0 0 12px; font-size: 17px; }
+
+    .kontrol { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .grup-input { display: flex; flex-direction: column; gap: 5px; min-width: 170px; }
+    label { font-size: 13px; font-weight: 600; color: #374151; }
+    select, .tombol-aksi {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+    .tombol-aksi {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 9px 18px;
+    }
+    .tombol-aksi:hover { background: #1d4ed8; }
+    .tombol-aksi:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .ringkasan { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 13px; }
+    .lencana {
+      background: #eef2ff;
+      color: #1e40af;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .lencana-valid { background: #dcfce7; color: #166534; }
+
+    .wadah-grafik { position: relative; height: 360px; }
+
+    /* Kotak scroll khusus untuk tabel data pengguna agar halaman tidak melar */
+    .kotak-scroll {
+      max-height: 420px;
+      overflow-y: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    .kotak-scroll thead th {
+      position: sticky;
+      top: 0;
+      background: #f9fafb;
+      z-index: 1;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
+    th { background: #f9fafb; font-weight: 600; color: #374151; }
+    tr:hover td { background: #f9fafb; }
+
+    .grid-pratinjau {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .status-muat { font-size: 13px; color: #2563eb; font-weight: 600; margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wadah">
+    <h1>Analisis Merge Sort: Iteratif (Bottom-Up) vs Rekursif (Top-Down)</h1>
+    <p class="subjudul">Dataset Stanford SNAP — Facebook Ego Network (4.039 Akun, 88.234 Relasi, Kompleksitas O(n log n))</p>
+
+    <!-- Navigasi 2 Tab -->
+    <div class="baris-tab">
+      <button id="btnTabPengurutan" class="tombol-tab aktif" onclick="gantiTab('pengurutan')">
+        1. Pengurutan Data Akun
+      </button>
+      <button id="btnTabBenchmark" class="tombol-tab" onclick="gantiTab('benchmark')">
+        2. Benchmark & Grafik Running Time
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: PENGURUTAN DATA AKUN ==================== -->
+    <div id="tabPengurutan" class="isi-tab aktif">
+      <div class="kartu">
+        <div class="kontrol">
+          <div class="grup-input">
+            <label for="urutAlgoritma">Pilih Algoritma</label>
+            <select id="urutAlgoritma">
+              <option value="iteratif" selected>Merge Sort Iteratif (Bottom-Up)</option>
+              <option value="rekursif">Merge Sort Rekursif (Top-Down)</option>
+            </select>
+          </div>
+
+          <div class="grup-input">
+            <label for="urutUkuran">Ukuran Input (n Akun)</label>
+            <select id="urutUkuran">
+              <option value="10">10 Akun</option>
+              <option value="50" selected>50 Akun</option>
+              <option value="100">100 Akun</option>
+              <option value="250">250 Akun</option>
+              <option value="500">500 Akun</option>
+              <option value="1000">1.000 Akun</option>
+              <option value="2000">2.000 Akun</option>
+              <option value="3000">3.000 Akun</option>
+              <option value="4039">4.039 Akun (Semua)</option>
+            </select>
+          </div>
+
+          <div class="grup-input">
+            <label for="urutBerdasarkan">Urutkan Berdasarkan</label>
+            <select id="urutBerdasarkan">
+              <option value="follower" selected>Jumlah Follower / Teman</option>
+              <option value="id">ID Pengguna</option>
+            </select>
+          </div>
+
+          <div class="grup-input">
+            <label for="urutArah">Arah Pengurutan</label>
+            <select id="urutArah">
+              <option value="turun" selected>Turun (Terbesar → Terkecil)</option>
+              <option value="naik">Naik (Terkecil → Terbesar)</option>
+            </select>
+          </div>
+
+          <button id="tombolUrutkan" class="tombol-aksi" onclick="jalankanPengurutan()">Urutkan Data</button>
+          <span id="statusUrut" class="status-muat"></span>
+        </div>
+
+        <div class="ringkasan" id="ringkasanUrut"></div>
+      </div>
+
+      <div class="kartu">
+        <h2 id="judulHasilUrut">Hasil Pengurutan Data Asli</h2>
+        <div class="grid-pratinjau">
+          <div>
+            <h3 style="margin: 0 0 8px; font-size: 14px;">Sebelum Diurutkan (Data Asli)</h3>
+            <div class="kotak-scroll">
+              <table>
+                <thead>
+                  <tr><th>No</th><th>ID Akun</th><th>Jumlah Follower</th></tr>
+                </thead>
+                <tbody id="tabelSebelum"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin: 0 0 8px; font-size: 14px;">Sesudah Diurutkan</h3>
+            <div class="kotak-scroll">
+              <table>
+                <thead>
+                  <tr><th>No</th><th>ID Akun</th><th>Jumlah Follower</th></tr>
+                </thead>
+                <tbody id="tabelSesudah"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: BENCHMARK & GRAFIK ==================== -->
+    <div id="tabBenchmark" class="isi-tab">
+      <div class="kartu">
+        <div class="kontrol">
+          <div class="grup-input">
+            <label for="pilihBerdasarkan">Urutkan Berdasarkan</label>
+            <select id="pilihBerdasarkan">
+              <option value="follower" selected>Jumlah Follower / Teman</option>
+              <option value="id">ID Pengguna</option>
+            </select>
+          </div>
+
+          <div class="grup-input">
+            <label for="pilihArah">Arah Pengurutan</label>
+            <select id="pilihArah">
+              <option value="turun" selected>Turun (Terbesar → Terkecil)</option>
+              <option value="naik">Naik (Terkecil → Terbesar)</option>
+            </select>
+          </div>
+
+          <div class="grup-input">
+            <label for="pilihSkenario">Skenario Input</label>
+            <select id="pilihSkenario">
+              <option value="asli" selected>Data Asli (Average Case)</option>
+              <option value="terbaik">Terbaik (Best Case — Sudah Terurut)</option>
+              <option value="terburuk">Terburuk (Worst Case — Pola Merge Sort)</option>
+            </select>
+          </div>
+
+          <button id="tombolJalankan" class="tombol-aksi" onclick="jalankanPengujian()">Jalankan Benchmark</button>
+          <span id="statusMuat" class="status-muat"></span>
+        </div>
+
+        <div class="ringkasan" id="barisRingkasan"></div>
+      </div>
+
+      <div class="kartu">
+        <h2 id="judulGrafik">Grafik Perbandingan Running Time</h2>
+        <div class="wadah-grafik">
+          <canvas id="kanvasGrafik"></canvas>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <h2>Tabel Hasil Running Time per Ukuran Input (n)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ukuran Input (n)</th>
+              <th>Pengulangan</th>
+              <th>Iteratif (µs)</th>
+              <th>Rekursif (µs)</th>
+              <th>Lebih Cepat</th>
+              <th>Validasi</th>
+            </tr>
+          </thead>
+          <tbody id="isiTabelBenchmark"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Variabel status global untuk grafik Chart.js dan penanda apakah Tab 2 sudah dimuat
+    let grafikWaktu = null;
+    let benchmarkSudahDimuat = false;
+
+    // gantiTab memindahkan tampilan aktif antara Tab 1 (Pengurutan) dan Tab 2 (Benchmark)
+    function gantiTab(namaTab) {
+      const aktifPengurutan = namaTab === "pengurutan";
+      document.getElementById("tabPengurutan").classList.toggle("aktif", aktifPengurutan);
+      document.getElementById("tabBenchmark").classList.toggle("aktif", !aktifPengurutan);
+      document.getElementById("btnTabPengurutan").classList.toggle("aktif", aktifPengurutan);
+      document.getElementById("btnTabBenchmark").classList.toggle("aktif", !aktifPengurutan);
+
+      // Jalankan benchmark otomatis pertama kali saat pengguna membuka Tab 2
+      if (!aktifPengurutan && !benchmarkSudahDimuat) {
+        benchmarkSudahDimuat = true;
+        jalankanPengujian();
+      }
+    }
+
+    // buatBarisTabelAkun menyusun string HTML seluruh baris akun secara efisien (cepat walau 4.039 baris)
+    function buatBarisTabelAkun(daftar) {
+      return daftar
+        .map((akun, idx) => `<tr><td>${idx + 1}</td><td>${akun.id}</td><td>${akun.jumlah_follower}</td></tr>`)
+        .join("");
+    }
+
+    // jalankanPengurutan memanggil /api/urutkan (Tab 1) dan menampilkan data sebelum & sesudah urut
+    async function jalankanPengurutan() {
+      const algoritma = document.getElementById("urutAlgoritma").value;
+      const ukuran = document.getElementById("urutUkuran").value;
+      const berdasarkan = document.getElementById("urutBerdasarkan").value;
+      const arah = document.getElementById("urutArah").value;
+      const tombol = document.getElementById("tombolUrutkan");
+      const status = document.getElementById("statusUrut");
+
+      tombol.disabled = true;
+      status.textContent = "Mengurutkan data di Go...";
+
+      try {
+        const url = `/api/urutkan?algoritma=${algoritma}&ukuran=${ukuran}&berdasarkan=${berdasarkan}&arah=${arah}`;
+        const respon = await fetch(url);
+        if (!respon.ok) throw new Error("Gagal mengambil hasil pengurutan dari server Go");
+
+        const hasil = await respon.json();
+        const labelAlgo = hasil.algoritma === "rekursif"
+          ? "Merge Sort Rekursif (Top-Down)"
+          : "Merge Sort Iteratif (Bottom-Up)";
+        const labelKriteria = hasil.berdasarkan === "id" ? "ID Pengguna" : "Jumlah Follower";
+        const labelArah = hasil.arah === "naik" ? "Naik" : "Turun";
+
+        document.getElementById("judulHasilUrut").textContent =
+          `Hasil Pengurutan ${hasil.ukuran} Akun — ${labelAlgo} (${labelKriteria}, ${labelArah})`;
+
+        document.getElementById("ringkasanUrut").innerHTML = `
+          <span class="lencana">Algoritma: ${labelAlgo}</span>
+          <span class="lencana">Data Ditampilkan: ${hasil.ukuran} Akun (Asli)</span>
+          <span class="lencana lencana-valid">${hasil.terurut ? "Valid & Terurut Benar" : "Belum Terurut"}</span>
+        `;
+
+        document.getElementById("tabelSebelum").innerHTML = buatBarisTabelAkun(hasil.sebelum);
+        document.getElementById("tabelSesudah").innerHTML = buatBarisTabelAkun(hasil.sesudah);
+      } catch (err) {
+        alert("Terjadi kesalahan: " + err.message);
+      } finally {
+        tombol.disabled = false;
+        status.textContent = "";
+      }
+    }
+
+    // ambilLabelSkenario mengubah kode skenario menjadi teks deskriptif untuk judul grafik
+    function ambilLabelSkenario(skenario) {
+      if (skenario === "terbaik") return "Best Case (Sudah Terurut)";
+      if (skenario === "terburuk") return "Worst Case (Pola Merge Sort)";
+      return "Data Asli (Average Case)";
+    }
+
+    // gambarGrafik merender line chart perbandingan Iteratif vs Rekursif pada Tab 2
+    function gambarGrafik(hasil) {
+      const konteks = document.getElementById("kanvasGrafik").getContext("2d");
+      const labelUkuran = hasil.hasil_per_ukuran.map(item => item.ukuran);
+      const dataIteratif = hasil.hasil_per_ukuran.map(item => item.waktu_iteratif_us);
+      const dataRekursif = hasil.hasil_per_ukuran.map(item => item.waktu_rekursif_us);
+
+      if (grafikWaktu) {
+        grafikWaktu.destroy();
+      }
+
+      const labelKriteria = hasil.berdasarkan === "id" ? "ID Pengguna" : "Jumlah Follower";
+      const labelArah = hasil.arah === "naik" ? "Naik" : "Turun";
+      document.getElementById("judulGrafik").textContent =
+        `Grafik Running Time — ${labelKriteria} (${labelArah}) — ${ambilLabelSkenario(hasil.skenario)}`;
+
+      grafikWaktu = new Chart(konteks, {
+        type: "line",
+        data: {
+          labels: labelUkuran,
+          datasets: [
+            {
+              label: "Merge Sort Iteratif (Bottom-Up)",
+              data: dataIteratif,
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.12)",
+              borderWidth: 2.5,
+              tension: 0.2,
+              pointRadius: 4
+            },
+            {
+              label: "Merge Sort Rekursif (Top-Down)",
+              data: dataRekursif,
+              borderColor: "#ea580c",
+              backgroundColor: "rgba(234, 88, 12, 0.12)",
+              borderWidth: 2.5,
+              tension: 0.2,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          scales: {
+            x: { title: { display: true, text: "Ukuran Input (n akun)" } },
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "Waktu Eksekusi Rata-rata (µs)" }
+            }
+          }
+        }
+      });
+    }
+
+    // isiTabelBenchmark mengisi tabel detail waktu eksekusi per ukuran input pada Tab 2
+    function isiTabelBenchmark(hasil) {
+      const barisHTML = hasil.hasil_per_ukuran.map(baris => {
+        let keteranganCepat = "Seimbang";
+        if (baris.waktu_iteratif_us < baris.waktu_rekursif_us) {
+          const selisih = (baris.waktu_rekursif_us - baris.waktu_iteratif_us).toFixed(3);
+          keteranganCepat = `Iteratif (-${selisih} µs)`;
+        } else if (baris.waktu_rekursif_us < baris.waktu_iteratif_us) {
+          const selisih = (baris.waktu_iteratif_us - baris.waktu_rekursif_us).toFixed(3);
+          keteranganCepat = `Rekursif (-${selisih} µs)`;
+        }
+
+        return `
+          <tr>
+            <td><strong>${baris.ukuran}</strong></td>
+            <td>${baris.jumlah_ulang}×</td>
+            <td>${baris.waktu_iteratif_us.toFixed(3)}</td>
+            <td>${baris.waktu_rekursif_us.toFixed(3)}</td>
+            <td>${keteranganCepat}</td>
+            <td>${baris.valid ? "Valid & Identik" : "Tidak Valid"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("isiTabelBenchmark").innerHTML = barisHTML;
+    }
+
+    // jalankanPengujian memanggil /api/benchmark (Tab 2) lalu memperbarui grafik dan tabel
+    async function jalankanPengujian() {
+      const berdasarkan = document.getElementById("pilihBerdasarkan").value;
+      const arah = document.getElementById("pilihArah").value;
+      const skenario = document.getElementById("pilihSkenario").value;
+      const tombol = document.getElementById("tombolJalankan");
+      const status = document.getElementById("statusMuat");
+
+      tombol.disabled = true;
+      status.textContent = "Menjalankan benchmark di Go...";
+
+      try {
+        const url = `/api/benchmark?berdasarkan=${berdasarkan}&arah=${arah}&skenario=${skenario}`;
+        const respon = await fetch(url);
+        if (!respon.ok) throw new Error("Gagal mengambil data benchmark dari server Go");
+
+        const hasil = await respon.json();
+        const semuaValid = hasil.hasil_per_ukuran.every(item => item.valid);
+
+        document.getElementById("barisRingkasan").innerHTML = `
+          <span class="lencana">Total Akun: ${hasil.total_akun}</span>
+          <span class="lencana">Total Relasi: ${hasil.total_relasi}</span>
+          <span class="lencana">Kompleksitas: O(n log n)</span>
+          <span class="lencana lencana-valid">${semuaValid ? "Semua Uji Valid & Identik" : "Ada Uji Tidak Valid"}</span>
+        `;
+
+        gambarGrafik(hasil);
+        isiTabelBenchmark(hasil);
+      } catch (err) {
+        alert("Terjadi kesalahan: " + err.message);
+      } finally {
+        tombol.disabled = false;
+        status.textContent = "";
+      }
+    }
+
+    // Otomatis muat Tab 1 (50 akun pertama) saat halaman pertama kali dibuka
+    window.addEventListener("DOMContentLoaded", jalankanPengurutan);
+  </script>
+</body>
+</html>
